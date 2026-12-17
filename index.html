@@ -46,8 +46,8 @@ nav button[aria-current=page]{background:var(--btn);color:var(--btnt)}
 <main>
 <style>
 .board{background:var(--board);color:#fff;padding-block:clamp(28px,4vw,48px) 36px}
-.board h2{font-size:clamp(34px,6vw,64px);line-height:1.05;flex:1 1 300px;letter-spacing:-.03em;text-wrap:balance}.board button{color:#fff;background:#ffffff24}.board :focus-visible{outline-color:#fff}
-.wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));position:relative;margin-block:12px 18px}
+.qt{margin:0;flex:1 1 300px;max-width:34em;font:400 clamp(20px,2.2vw,28px)/1.4 var(--disp);letter-spacing:-.02em;text-wrap:balance}.qt small{display:block;margin-top:6px;font:400 14px/1.4 "Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;letter-spacing:0;color:#c3d8d3}.board button{color:#fff;background:#ffffff24}.board :focus-visible{outline-color:#fff}
+.wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));position:relative;margin-block:18px}
 .wk::before{content:"";position:absolute;left:0;right:0;top:98px;height:14px;background:#5f8a82;border-radius:7px}
 .wk button{position:relative;background:none;border-radius:16px;padding:6px 0 10px;display:grid;justify-items:center;gap:2px;grid-template-rows:24px 146px auto auto;font-size:15px;line-height:1.3}
 .wk button[aria-pressed=true]{background:#ffffff26}
@@ -89,7 +89,7 @@ nav button[aria-current=page]{background:var(--btn);color:var(--btnt)}
 </style>
 <section id="today" hidden>
 <div class="board"><div class="in">
- <div class="row sp"><h2 id="wkT"></h2><div class="row"><button data-a="wk" data-v="-7" aria-label="지난주">‹</button><button data-a="now">오늘로</button><button data-a="wk" data-v="7" aria-label="다음 주">›</button></div></div>
+ <div class="row sp"><p class="qt" id="qt"></p><div class="row"><button data-a="wk" data-v="-7" aria-label="지난주">‹</button><button data-a="now">오늘로</button><button data-a="wk" data-v="7" aria-label="다음 주">›</button></div></div>
  <div class="wk" id="wk"></div>
  <div class="goal" id="goal"></div>
 </div></div>
@@ -243,14 +243,16 @@ function vRt(){const d=S.date,now=rtOf(d),i=S.rt?.d===d&&prog[S.rt.i]?S.rt.i:now
 
 /* 오늘 */
 const vToday=()=>{vBoard();vDay()};
+/* 매일 하나씩, 날짜 순서대로 돌아가며 보여 준다 */
+const QT=["오르고 또 오르면 못 오를 리 없다.|양사언, 조선 시대 시조", "할 수 있다고 믿기에 할 수 있다.|베르길리우스, 아이네이스", "시작한 사람은 이미 절반을 해낸 것이다.|호라티우스, 서간시", "남을 이기는 사람은 힘이 있고, 자신을 이기는 사람은 강하다.|노자, 도덕경", "걷는 힘은 걸으면서, 달리는 힘은 달리면서 자란다.|에픽테토스, 담화록", "물방울이 돌을 뚫는다.|오비디우스, 흑해에서 온 편지", "뜻이 있는 사람은 끝내 이룬다.|후한서", "작은 도끼질이 큰 참나무를 쓰러뜨린다.|벤저민 프랭클린, 가난한 리처드의 달력", "즐기는 사람을 이길 수는 없다. 아는 것보다 좋아하는 것이, 좋아하는 것보다 즐기는 것이 낫다.|공자, 논어", "어려워서 엄두를 못 내는 것이 아니다. 엄두를 내지 않아서 어려운 것이다.|세네카, 도덕 서한", "일곱 번 넘어져도 여덟 번 일어난다.|속담", "반걸음을 쌓지 않으면 천 리에 이를 수 없다.|순자", "길을 막던 것이 길이 된다.|마르쿠스 아우렐리우스, 명상록", "열정 없이 이루어진 위대한 일은 없다.|랠프 월도 에머슨, 원", "낙숫물이 댓돌을 뚫는다.|속담", "천 리 길도 발밑의 한 걸음에서 시작된다.|노자, 도덕경", "위대한 것은 갑자기 생기지 않는다. 무화과 한 알도 시간이 걸린다.|에픽테토스, 담화록", "느려도 꾸준하면 이긴다.|이솝 우화, 토끼와 거북이", "남이 한 번에 하면 나는 백 번 하고, 남이 열 번에 하면 나는 천 번 한다.|유교 경전 중용", "시작이 반이다.|속담", "자신을 믿는 것이 성공의 첫 번째 비결이다.|랠프 월도 에머슨, 성공", "날마다 새롭게, 또 날마다 새롭게.|유교 경전 대학", "행운은 용감한 사람을 돕는다.|베르길리우스, 아이네이스", "한 삼태기의 흙을 부었을 뿐이라도, 나아갔다면 내가 나아간 것이다.|공자, 논어", "비 온 뒤에 땅이 굳어진다.|속담", "전쟁터에서 수많은 적을 이기는 것보다 자기 하나를 이기는 것이 더 큰 승리다.|법구경", "멈추지 않고 새기면 쇠와 돌에도 무늬가 남는다.|순자", "건강한 몸에 건강한 정신이 깃들기를 바라라.|유베날리스, 풍자시", "아름드리나무도 털끝만 한 싹에서 자란다.|노자, 도덕경", "공든 탑이 무너지랴.|속담", "우리는 현실보다 상상 속에서 더 자주 괴로워한다.|세네카, 도덕 서한", "태산은 한 줌의 흙도 마다하지 않았기에 그만큼 커졌다.|이사, 사기", "사람은 노력하는 동안 헤매기 마련이다.|괴테, 파우스트", "산은 더 높아지지 않으니, 언젠가는 반드시 옮길 수 있다.|열자, 우공이산 이야기", "하늘은 스스로 돕는 자를 돕는다.|속담", "느린 말도 열흘을 가면 천리마를 따라간다. 비결은 멈추지 않는 데 있다.|순자", "꿈꾸는 쪽으로 자신 있게 나아가면 뜻밖의 성공을 만난다.|헨리 데이비드 소로, 월든", "열 번 찍어 안 넘어가는 나무 없다.|속담", "어려운 일은 쉬울 때 시작하고, 큰일은 작을 때 시작한다.|노자, 도덕경", "추워진 뒤에야 소나무와 잣나무의 푸르름을 안다.|공자, 논어", "물방울이 모여 항아리를 채운다.|법구경", "사람을 흔드는 것은 일이 아니라, 그 일에 대한 생각이다.|에픽테토스, 편람", "고생 끝에 낙이 온다.|속담", "시간이 짧은 것이 아니다. 많은 시간을 흘려보내는 것이다.|세네카, 인생의 짧음에 대하여", "하늘이 쉬지 않고 움직이듯, 스스로 힘쓰며 쉬지 않는다.|주역", "티끌 모아 태산.|속담", "노끈도 톱처럼 오래 문지르면 나무를 자른다.|채근담", "끝까지 처음처럼 조심하면 실패하는 일이 없다.|노자, 도덕경"];
 function vBoard(){const mon=add(S.date,-dow(S.date)),wk=[...Array(7)].map((_,i)=>add(mon,i)),n={s:0,c:0,k:0},t=today();
  
- const inW=mon<=t&&t<=wk[6];$('wk').innerHTML=wk.map((d,i)=>{const k=kinds(d),p=plan[i];for(const q in k)n[q]++;const on=['s','c'].filter(q=>k[q]);
+ $('wk').innerHTML=wk.map((d,i)=>{const k=kinds(d),p=plan[i];for(const q in k)n[q]++;const on=['s','c'].filter(q=>k[q]);
   const pl=(on.length?on.map(q=>`<i class="${q} on"></i>`).join(''):`<i class="${p}"></i>`)+(k.k?'<i class="k on"></i>':'');
   const tx=on.length?on.map(q=>KIND[q]).join('+'):KIND[p],ri=on.length?(k.s?rtDone(d):-1):p==='s'&&d>=t?rtOf(d):-1,rn=prog[ri]?E(prog[ri].name).replaceAll('·',' '):'';
   return`<button data-a="day" data-v="${d}" aria-pressed="${d===S.date}" aria-label="${kor(d)} ${tx}${rn?' '+rn:''}${on.length?' 완료':' 계획'}${k.k?', 스트레칭·코어 완료':''}"><span>${W[i]}</span><span class="pl">${pl}</span><b>${D8(d).getDate()}</b><small>${on.length>1?'둘 다':rn||tx}</small></button>`}).join('');
  const g={s:plan.filter(p=>p==='s').length,c:plan.filter(p=>p==='c').length};g.k=g.s+g.c;
- const lf=['s','c'].filter(q=>n[q]<g[q]).map(q=>`${KIND[q]} ${g[q]-n[q]}번`);$('wkT').textContent=!inW?`${D8(mon).getMonth()+1}월 ${D8(mon).getDate()}일 주`:lf.length?`이번 주 ${lf.join(', ')} 남았어요`:'이번 주 목표를 다 채웠어요';
+ const qn=Math.round(Date.UTC(...t.split('-').map((v,i)=>i===1?v-1:+v))/864e5)%QT.length,[qa,qb]=QT[qn].split('|');$('qt').innerHTML=`${E(qa)}<small>${E(qb)}</small>`;
  $('goal').innerHTML=['s','c','k'].map(q=>`<div><i class="${q}"></i><span class="num">${n[q]}/${g[q]}</span><span>${KIND[q]}</span></div>`).join('');
  $('plan').innerHTML=plan.map((p,i)=>`<label>${W[i]}요일<select id="pl${i}" data-c="plan" data-v="${i}">${['s','c','r'].map(q=>`<option value="${q}"${p===q?' selected':''}>${KIND[q]}</option>`).join('')}</select></label>`).join('')}
 function vDay(){const d=S.date,p=plan[dow(d)],ord=p==='c'?['c','k','s']:['s','k','c'],all=items(d),o=days[d]||{};
