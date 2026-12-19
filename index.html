@@ -86,6 +86,7 @@ nav button[aria-current=page]{background:var(--btn);color:var(--btnt)}
 .rt .mut{color:light-dark(#57575a,#b9b9c2)}.rt dl{margin:14px 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:16px 28px}.rt dt{font-weight:700;font-size:17px;margin-bottom:6px}.rt dd{margin:0}
 .ri{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:center;padding-block:4px}.ri .th{box-shadow:0 0 0 1px light-dark(#cfcabd,#45454e);width:44px;height:56px;border-radius:8px;min-height:0;background:var(--bg)}.ri b{font-weight:500;display:block;line-height:1.35}.ri>button:last-child{background:var(--bg);padding-inline:14px;font-size:15px}.ri>button[disabled]{background:none;color:light-dark(#00694a,#6fd0b4);cursor:default}
 .rt h4{margin:0;font-size:17px;font-weight:700}.rt .dy{display:block;columns:2 290px;column-gap:28px}.ri.no{grid-template-columns:20px 44px minmax(0,1fr) auto;break-inside:avoid}.ri .num{font-size:18px}
+.tmi{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:15px;color:var(--mut)}.tmi .u{width:120px}.tmi input{padding-right:34px}
 .plan{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px;margin-top:10px}
 </style>
 <section id="today" hidden>
@@ -204,7 +205,9 @@ const days={},exists={},dirty={},busy={},timers={},X={};let prog=[],daily=[];let
 const nid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const items=d=>Object.entries(days[d]?.items||{}).filter(([,v])=>v&&typeof v==='object').map(([id,v])=>({id,...v})).sort((a,b)=>(a.n||0)-(b.n||0));
 const doneSets=i=>(i.sets||[]).filter(s=>s&&s.d),chk=i=>kindOf(i.part)==='k',isDone=i=>i.part==='cardio'?+i.min>0:chk(i)?!!i.done||doneSets(i).length>0:doneSets(i).length>0;
-const kinds=d=>{const r={};for(const i of items(d))if(isDone(i))r[kindOf(i.part)]=1;return r};
+const kinds=d=>{const r={},m=mins(d);for(const i of items(d))if(isDone(i))r[kindOf(i.part)]=1;for(const q in m)if(m[q]>0)r[q]=1;return r};
+/* 그날 종류별 운동 시간(분): 근력·스트레칭은 직접 적은 총 시간, 유산소는 각 운동 시간의 합 */
+const mins=d=>{const t=days[d]?.tm||{};return{s:+t.s||0,k:+t.k||0,c:items(d).filter(i=>i.part==='cardio'&&isDone(i)).reduce((a,i)=>a+(+i.min||0),0)}};
 const one=(s,u)=>{const r=s.r||0;return u==='kg'?(s.w?s.w+'kg × ':'')+r+'회':u==='assist'?(s.w?'보조 '+s.w+'kg × ':'')+r+'회':u==='sec'?r+'초':r+'회'};
 const say=i=>{if(chk(i))return'완료';if(i.part==='cardio')return CF.filter(([f])=>+i[f]).map(([f,,t])=>t(i[f])).join(' · ');const g=[];for(const s of doneSets(i)){const t=one(s,i.unit),l=g.at(-1);l&&l[0]===t?l[1]++:g.push([t,1])}return g.map(([t,n])=>n>1?`${t} (${n}세트)`:t).join(', ')};
 const dates=()=>Object.keys(days).filter(d=>items(d).length).sort().reverse();
@@ -218,7 +221,7 @@ const errMsg=e=>e?.code==='quota_exceeded'?'저장 공간이 가득 찼어요. �
 const touch=(d,k)=>{(dirty[d]??={})[k]=1;clearTimeout(timers[d]);timers[d]=setTimeout(()=>flush(d),600);stat('저장 중…')};
 const stat=t=>{const e=$('st');if(e)e.textContent=t};
 async function flush(d){if(busy[d]||!dirty[d])return;const k=dirty[d];delete dirty[d];busy[d]=1;const o=days[d]||{},p={date:d};
- for(const q in k){if(q==='memo'||q==='feel'||q==='rt')p[q]=o[q]??null;else(p.items??={})[q]=o.items?.[q]??null}
+ for(const q in k){if(q==='memo'||q==='feel'||q==='rt'||q==='tm')p[q]=o[q]??null;else(p.items??={})[q]=o.items?.[q]??null}
  const go=()=>exists[d]?db.doc('days/'+d).update(p):db.doc('days/'+d).set(p);
  try{try{await go()}catch(e){if(e?.code!=='unavailable')throw e;await new Promise(r=>setTimeout(r,600+Math.random()*600));await go()}exists[d]=1;stat('저장됨')}
  catch(e){dirty[d]={...k,...dirty[d]};stat('저장 안 됨');toast(errMsg(e),'다시 저장',()=>flush(d));busy[d]=0;return}
@@ -254,10 +257,10 @@ const vToday=()=>{vBoard();vDay()};
 const QT=["오르고 또 오르면 못 오를 리 없다.|양사언, 조선 시대 시조", "할 수 있다고 믿기에 할 수 있다.|베르길리우스, 아이네이스", "시작한 사람은 이미 절반을 해낸 것이다.|호라티우스, 서간시", "남을 이기는 사람은 힘이 있고, 자신을 이기는 사람은 강하다.|노자, 도덕경", "걷는 힘은 걸으면서, 달리는 힘은 달리면서 자란다.|에픽테토스, 담화록", "물방울이 돌을 뚫는다.|오비디우스, 흑해에서 온 편지", "뜻이 있는 사람은 끝내 이룬다.|후한서", "작은 도끼질이 큰 참나무를 쓰러뜨린다.|벤저민 프랭클린, 가난한 리처드의 달력", "즐기는 사람을 이길 수는 없다. 아는 것보다 좋아하는 것이, 좋아하는 것보다 즐기는 것이 낫다.|공자, 논어", "어려워서 엄두를 못 내는 것이 아니다. 엄두를 내지 않아서 어려운 것이다.|세네카, 도덕 서한", "일곱 번 넘어져도 여덟 번 일어난다.|속담", "반걸음을 쌓지 않으면 천 리에 이를 수 없다.|순자", "길을 막던 것이 길이 된다.|마르쿠스 아우렐리우스, 명상록", "열정 없이 이루어진 위대한 일은 없다.|랠프 월도 에머슨, 원", "낙숫물이 댓돌을 뚫는다.|속담", "천 리 길도 발밑의 한 걸음에서 시작된다.|노자, 도덕경", "위대한 것은 갑자기 생기지 않는다. 무화과 한 알도 시간이 걸린다.|에픽테토스, 담화록", "느려도 꾸준하면 이긴다.|이솝 우화, 토끼와 거북이", "남이 한 번에 하면 나는 백 번 하고, 남이 열 번에 하면 나는 천 번 한다.|유교 경전 중용", "시작이 반이다.|속담", "자신을 믿는 것이 성공의 첫 번째 비결이다.|랠프 월도 에머슨, 성공", "날마다 새롭게, 또 날마다 새롭게.|유교 경전 대학", "행운은 용감한 사람을 돕는다.|베르길리우스, 아이네이스", "한 삼태기의 흙을 부었을 뿐이라도, 나아갔다면 내가 나아간 것이다.|공자, 논어", "비 온 뒤에 땅이 굳어진다.|속담", "전쟁터에서 수많은 적을 이기는 것보다 자기 하나를 이기는 것이 더 큰 승리다.|법구경", "멈추지 않고 새기면 쇠와 돌에도 무늬가 남는다.|순자", "건강한 몸에 건강한 정신이 깃들기를 바라라.|유베날리스, 풍자시", "아름드리나무도 털끝만 한 싹에서 자란다.|노자, 도덕경", "공든 탑이 무너지랴.|속담", "우리는 현실보다 상상 속에서 더 자주 괴로워한다.|세네카, 도덕 서한", "태산은 한 줌의 흙도 마다하지 않았기에 그만큼 커졌다.|이사, 사기", "사람은 노력하는 동안 헤매기 마련이다.|괴테, 파우스트", "산은 더 높아지지 않으니, 언젠가는 반드시 옮길 수 있다.|열자, 우공이산 이야기", "하늘은 스스로 돕는 자를 돕는다.|속담", "느린 말도 열흘을 가면 천리마를 따라간다. 비결은 멈추지 않는 데 있다.|순자", "꿈꾸는 쪽으로 자신 있게 나아가면 뜻밖의 성공을 만난다.|헨리 데이비드 소로, 월든", "열 번 찍어 안 넘어가는 나무 없다.|속담", "어려운 일은 쉬울 때 시작하고, 큰일은 작을 때 시작한다.|노자, 도덕경", "추워진 뒤에야 소나무와 잣나무의 푸르름을 안다.|공자, 논어", "물방울이 모여 항아리를 채운다.|법구경", "사람을 흔드는 것은 일이 아니라, 그 일에 대한 생각이다.|에픽테토스, 편람", "고생 끝에 낙이 온다.|속담", "시간이 짧은 것이 아니다. 많은 시간을 흘려보내는 것이다.|세네카, 인생의 짧음에 대하여", "하늘이 쉬지 않고 움직이듯, 스스로 힘쓰며 쉬지 않는다.|주역", "티끌 모아 태산.|속담", "노끈도 톱처럼 오래 문지르면 나무를 자른다.|채근담", "끝까지 처음처럼 조심하면 실패하는 일이 없다.|노자, 도덕경"];
 function vBoard(){const mon=add(S.date,-dow(S.date)),wk=[...Array(7)].map((_,i)=>add(mon,i)),n={s:0,c:0,k:0},t=today();
  
- $('wk').innerHTML=wk.map((d,i)=>{const k=kinds(d),p=plan[i];for(const q in k)n[q]++;const on=['s','c'].filter(q=>k[q]);
-  const pl=(on.length?on.map(q=>`<i class="${q} on"></i>`).join(''):`<i class="${p}"></i>`)+(k.k?'<i class="k on"></i>':'');
+ $('wk').innerHTML=wk.map((d,i)=>{const k=kinds(d),p=plan[i];for(const q in k)n[q]++;const on=['s','c'].filter(q=>k[q]),m=mins(d),tot=m.s+m.c+m.k,hh=q=>m[q]>0?` style="height:${Math.round(Math.max(12,Math.min(138,m[q]/90*138)))}px"`:'';
+  const pl=(on.length?on.map(q=>`<i class="${q} on"${hh(q)}></i>`).join(''):`<i class="${p}"></i>`)+(k.k?`<i class="k on"${hh('k')}></i>`:'');
   const tx=on.length?on.map(q=>KIND[q]).join('+'):KIND[p],ri=on.length?(k.s?rtDone(d):-1):p==='s'&&d>=t?rtOf(d):-1,rn=prog[ri]?E(prog[ri].name).replaceAll('·',' '):'';
-  return`<button data-a="day" data-v="${d}" aria-pressed="${d===S.date}" aria-label="${kor(d)} ${tx}${rn?' '+rn:''}${on.length?' 완료':' 계획'}${k.k?', 스트레칭·코어 완료':''}"><span>${W[i]}</span><span class="pl">${pl}</span><b>${D8(d).getDate()}</b><small>${on.length>1?'둘 다':rn||tx}</small></button>`}).join('');
+  return`<button data-a="day" data-v="${d}" aria-pressed="${d===S.date}" aria-label="${kor(d)} ${tx}${rn?' '+rn:''}${on.length?' 완료':' 계획'}${k.k?', 스트레칭·코어 완료':''}${tot?', 모두 '+tot+'분':''}"><span>${W[i]}</span><span class="pl">${pl}</span><b>${D8(d).getDate()}</b><small>${tot?tot+'분':on.length>1?'둘 다':rn||tx}</small></button>`}).join('');
  const g={s:plan.filter(p=>p==='s').length,c:plan.filter(p=>p==='c').length};g.k=daily.length?7:g.s+g.c;
  const qn=Math.round(Date.UTC(...t.split('-').map((v,i)=>i===1?v-1:+v))/864e5)%QT.length,[qa,qb]=QT[qn].split('|');$('qt').innerHTML=`${E(qa)}<small>${E(qb)}</small>`;
  $('goal').innerHTML=['s','c','k'].map(q=>`<div><i class="${q}"></i><span class="num">${n[q]}/${g[q]}</span><span>${KIND[q]}</span></div>`).join('');
@@ -265,7 +268,7 @@ function vBoard(){const mon=add(S.date,-dow(S.date)),wk=[...Array(7)].map((_,i)=
 function vDay(){const d=S.date,p=plan[dow(d)],ord=p==='c'?['c','k','s']:p==='r'&&daily.length?['k','s','c']:['s','k','c'],all=items(d),o=days[d]||{};
  $('day').innerHTML=`<div class="row sp"><h2>${kor(d)}</h2><span class="mut" id="st"></span></div><p class="mut">${p==='r'?'근력과 유산소는 쉬는 날이에요.'+(daily.length?' 매일 루틴만 해요.':' 운동했다면 그대로 적어도 돼요.'):KIND[p]+' 하는 날이에요. '+(daily.length?'매일 루틴도 함께 해요.':'스트레칭이나 코어도 함께 적어 주세요.')}</p>`+
  ord.map(k=>{const L=all.filter(i=>kindOf(i.part)===k),pr=k==='s'?prog.length:k==='k'?daily.length:0;if(k==='k')L.sort((a,b)=>dyOf(a.ex)-dyOf(b.ex));const pv=k!=='c'&&!(k==='k'&&pr)&&!L.length&&dates().find(q=>q<d&&kinds(q)[k]);
-  return`<section class="sec"><div class="row sp"><h3>${KIND[k]}</h3><div class="row">${pv?`<button data-a="copy" data-k="${k}" data-v="${pv}">${D8(pv).getMonth()+1}/${D8(pv).getDate()} 운동 가져오기</button>`:''}<button class="${k===p||L.length===0&&k==='k'&&!pr?'go':''}" data-a="pick" data-k="${k}">${KIND[k]} 추가</button></div></div>${pr?k==='s'?vRt():vDaily():''}${L.length?`<div class="its">${L.map(i=>vItem(i,k)).join('')}</div>`:pr?'':quick(k)}</section>`}).join('')+
+  const tv=days[d]?.tm?.[k]??'';return`<section class="sec"><div class="row sp"><h3>${KIND[k]}</h3><div class="row">${pv?`<button data-a="copy" data-k="${k}" data-v="${pv}">${D8(pv).getMonth()+1}/${D8(pv).getDate()} 운동 가져오기</button>`:''}<button class="${k===p||L.length===0&&k==='k'&&!pr?'go':''}" data-a="pick" data-k="${k}">${KIND[k]} 추가</button></div></div>${k==='c'?'':`<label class="tmi">총 운동 시간<span class="u"><input id="tm-${k}" data-i="tm" data-k="${k}" inputmode="numeric" autocomplete="off" value="${E(tv)}" placeholder="0"><span>분</span></span></label>`}${pr?k==='s'?vRt():vDaily():''}${L.length?`<div class="its">${L.map(i=>vItem(i,k)).join('')}</div>`:pr?'':quick(k)}</section>`}).join('')+
  `<section class="sec"><h3>하루 메모</h3><div class="row feel" style="margin-block:10px">${['가뿐함','보통','피곤함'].map((t,i)=>`<button data-a="feel" data-v="${i+1}" aria-pressed="${o.feel===i+1}">${t}</button>`).join('')}</div><textarea id="memo" data-i="memo" aria-label="하루 메모" placeholder="몸 상태, 선생님께 물어볼 것 등을 적어 두세요">${E(o.memo)}</textarea></section>`}
 const quick=k=>{const d={},L=xs().filter(x=>kindOf(x.part)===k);for(const x of L)d[x.id]=last(x.id,'9999')?.d||'';L.sort((a,b)=>d[b.id].localeCompare(d[a.id])||!!b.videos?.length-!!a.videos?.length);return L.length?`<p class="mut">사진을 누르면 바로 추가돼요.</p><div class="qp">${L.slice(0,12).map(x=>`<button data-a="addq" data-v="${E(x.id)}"><span class="ph">${img(x)}</span>${E(x.name)}</button>`).join('')}</div>`:`<p class="mut" style="margin-top:6px">아직 적은 운동이 없어요.</p>`};
 function vItem(i,k){const x=X[i.ex];if(k==='k'){const l=last(i.ex,S.date),on=isDone(i);
@@ -409,6 +412,7 @@ const arm=(b,f)=>{if(!can())return;if(b.dataset.arm)return f();b.dataset.arm=1;c
 const num=s=>{s=s.replace(',','.').replace(/[^\d.]/g,'');return s===''?'':+s||0};let ct;
 document.addEventListener('input',e=>{const t=e.target,k=t.dataset.i,d=S.date,iid=t.closest('[data-it]')?.dataset.it,it=iid&&days[d]?.items?.[iid];
  if(t.id==='lq'){S.lq=t.value;vLib()}else if(t.id==='rq'){S.rq=t.value;vTbl()}else if(t.id==='pq'){S.pq=t.value;vPick()}
+ else if(k==='tm'){if(!can())return;const o=dayOf(d);o.tm={...o.tm,[t.dataset.k]:num(t.value)};touch(d,'tm');board()}
  else if(k==='memo'){if(!can())return;dayOf(d).memo=t.value;touch(d,'memo')}
  else if(k==='coach'){const id=S.open,v=t.value;if(!can())return;X[id]={...X[id],coach:v};clearTimeout(ct);ct=setTimeout(()=>upEx(id,{coach:v}).catch(x=>toast(errMsg(x))),700)}
  else if(k==='set'&&it){const j=+t.dataset.j,f=t.dataset.f,old=it.sets[j],s={...old,[f]:num(t.value)};if(f==='r'){if(!+s.r)s.d=0;else if(old.r===''||t.dataset.fresh){s.d=1;t.dataset.fresh=1}}putItem(d,iid,{...it,sets:it.sets.map((q,n)=>n===j?s:q)});t.closest('.set').querySelector('.ck').setAttribute('aria-pressed',!!s.d);board()}
