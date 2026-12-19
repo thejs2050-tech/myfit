@@ -37,10 +37,10 @@ nav{display:flex;gap:4px}
 nav button{background:none;font-size:16px}
 nav button[aria-current=page]{background:var(--btn);color:var(--btnt)}
 #net{background:var(--soft);color:var(--ink);padding:10px 16px;text-align:center;font-size:15px}
-@media(max-width:600px){nav{position:fixed;inset:auto 0 0;z-index:5;background:var(--bg);border-top:1px solid var(--line);padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px))}nav button{flex:1;min-height:48px;padding-inline:8px}body{padding-bottom:72px}}
+@media(max-width:600px){nav{position:fixed;inset:auto 0 0;z-index:5;background:var(--bg);border-top:1px solid var(--line);padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px))}nav button{flex:1;min-height:48px;padding-inline:4px;font-size:15px!important;white-space:nowrap}body{padding-bottom:72px}}
 </style>
 <header><div class="in"><h1>나의 운동 노트</h1>
-<nav aria-label="화면"><button data-a="tab" data-v="today">오늘</button><button data-a="tab" data-v="records">기록</button><button data-a="tab" data-v="library">라이브러리</button></nav></div></header>
+<nav aria-label="화면"><button data-a="tab" data-v="today">오늘</button><button data-a="tab" data-v="records">기록</button><button data-a="tab" data-v="library">라이브러리</button><button data-a="tab" data-v="count">카운트</button></nav></div></header>
 <div id="net" role="status" hidden></div>
 
 <main>
@@ -139,6 +139,23 @@ td button{color:var(--c);min-height:32px;padding:0;border-radius:4px;background:
 .card strong{font-size:17px;line-height:1.35;margin-top:6px}
 @media(max-width:600px){.lib{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 12px}.lib .ph{aspect-ratio:4/5;border-radius:16px}.card strong{font-size:15px;margin-top:4px}.lib .ph em{left:6px;bottom:6px;padding:2px 9px}}
 </style>
+<style>
+.cnt{background:var(--board);color:#fff;border-radius:22px;padding:clamp(24px,4vw,44px);display:grid;justify-items:center;gap:18px;text-align:center}
+.cnt .cn{font:400 clamp(120px,32vw,240px)/1 var(--disp);letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.cnt .mut{color:#c3d8d3;font-size:15px}
+.cnt .tk{display:grid;grid-template-columns:repeat(15,minmax(0,1fr));gap:4px;width:min(100%,520px)}.cnt .tk i{height:10px;border-radius:3px;background:#ffffff2e}.cnt .tk i.on{background:#ff7759}
+.cnt .gp{display:flex;gap:8px}.cnt .gp button{background:none;border:1px solid #ffffff66;color:#fff;border-radius:8px;font-weight:700;min-width:92px}.cnt .gp button[aria-pressed=true]{background:#fff;color:#003c33;border-color:#fff}
+.cnt .gp button:disabled{opacity:.45;cursor:default}
+.cnt .go{background:#ff7759;color:#17171c;font-size:20px;min-height:60px;min-width:200px;font-weight:700}
+</style>
+<section id="count" class="in pg" hidden>
+ <div class="row sp" style="margin-bottom:14px"><h2 style="font:700 22px/1.35 'Pretendard Variable',Pretendard,sans-serif;letter-spacing:0">카운트</h2></div>
+ <div class="cnt"><div class="gp" role="group" aria-label="세는 간격"><button data-a="cgap" data-v="2">2초마다</button><button data-a="cgap" data-v="3">3초마다</button></div>
+  <div class="cn" id="cn" aria-live="polite">0</div><div class="tk" id="ctk"></div><p class="mut" id="cnS"></p>
+  <button class="go" data-a="cgo" id="cgo">시작</button></div>
+ <p class="mut" style="margin-top:14px">소리는 휴대폰이나 컴퓨터에 들어 있는 한국어 음성으로 나와요. 무음 모드를 끄고 소리를 키워 주세요.</p>
+</section>
+
 <section id="library" class="in pg" hidden>
  <div class="row sp" style="margin-bottom:14px"><h2>부위별 운동</h2><button class="go" data-a="new">운동 새로 등록</button></div>
  <input id="lq" type="search" placeholder="운동 이름으로 찾기" aria-label="운동 찾기">
@@ -381,7 +398,19 @@ async function upload(fs){const id=S.open,say=t=>{if(S.open===id&&$('upS'))$('up
   try{const r=await assets.upload(await shrink(f)),k=f.type.startsWith('video/')?'videos':'photos',a=[...(X[id][k]||[]),{id:r.id,name:k==='videos'?'영상':'사진'}];X[id]={...X[id],[k]:a};await upEx(id,{[k]:a})}catch(e){err.push(`${f.name}: ${e?.message||'올리지 못했어요.'}`)}}
  if(S.open===id)vDetail();vLib();say(err.join(' ')||'모두 올렸어요.')}
 
-const render=()=>{for(const t of['today','records','library'])$(t).hidden=S.tab!==t;document.querySelectorAll('nav button').forEach(b=>b.dataset.v===S.tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));({today:vToday,records:vRec,library:vLib})[S.tab]()};
+/* 카운트: 정한 간격마다 1부터 15까지 소리 내어 센다. 시계 기준으로 다음 시각을 잡아 밀리지 않게 한다 */
+const CN=['','하나','둘','셋','넷','다섯','여섯','일곱','여덟','아홉','열','열하나','열둘','열셋','열넷','열다섯'],CT={gap:2,run:0,n:0,t:null,t0:0,lock:null};
+let ac;const beep=()=>{try{ac??=new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=880;g.gain.setValueAtTime(.3,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.25);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+.25)}catch{}};
+const voice=()=>{try{return speechSynthesis.getVoices().find(v=>/^ko/i.test(v.lang))}catch{}};
+const sayN=t=>{const ss=window.speechSynthesis;if(!ss||!voice()&&speechSynthesis.getVoices().length){beep();return}try{ss.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='ko-KR';const v=voice();if(v)u.voice=v;u.rate=1.15;ss.speak(u)}catch{beep()}};
+function cStep(){if(!CT.run)return;CT.n++;sayN(CN[CT.n]);vCount();if(CT.n>=15){CT.run=0;CT.t=setTimeout(()=>{sayN('끝');vCount();CT.lock?.release?.().catch(()=>{});CT.lock=null},CT.gap*1000);return}CT.t=setTimeout(cStep,CT.t0+CT.n*CT.gap*1000-performance.now())}
+function cStop(){CT.run=0;clearTimeout(CT.t);try{speechSynthesis.cancel()}catch{}CT.lock?.release?.().catch(()=>{});CT.lock=null}
+function cGo(){if(CT.run){cStop();vCount();return}cStop();CT.n=0;CT.run=1;sayN('시작');navigator.wakeLock?.request('screen').then(l=>CT.lock=l).catch(()=>{});CT.t0=performance.now()+1200;CT.t=setTimeout(cStep,1200);vCount()}
+function vCount(){$('cn').textContent=CT.n;$('ctk').innerHTML=Array.from({length:15},(_,i)=>`<i class="${i<CT.n?'on':''}"></i>`).join('');
+ document.querySelectorAll('[data-a=cgap]').forEach(b=>{b.setAttribute('aria-pressed',+b.dataset.v===CT.gap);b.disabled=!!CT.run});
+ $('cgo').textContent=CT.run?'멈추기':CT.n?'다시 시작':'시작';$('cnS').textContent=CT.run?`${CT.gap}초마다 세고 있어요`:CT.n>=15?'15까지 다 셌어요':CT.n?`${CT.n}에서 멈췄어요`:`${CT.gap}초마다 하나씩, 15까지 세요`}
+try{speechSynthesis.getVoices();speechSynthesis.onvoiceschanged=()=>{}}catch{}
+const render=()=>{for(const t of['today','records','library','count'])$(t).hidden=S.tab!==t;document.querySelectorAll('nav button').forEach(b=>b.dataset.v===S.tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));({today:vToday,records:vRec,library:vLib,count:vCount})[S.tab]()};
 const board=vBoard;
 const tab=t=>{S.tab=t;try{history.replaceState(null,'','#'+t)}catch{}render();scrollTo(0,0)};
 
@@ -392,6 +421,7 @@ document.addEventListener('click',e=>{if(e.target.tagName==='DIALOG'){e.target.c
  mo:()=>{const[y,m]=S.mo.split('-').map(Number);S.mo=iso(new Date(y,m-1+ +v,1)).slice(0,7);vRec()},more:()=>{cap+=200;vTbl()},lp:()=>{S.lp=v;vLib()},
  open:()=>{if(!X[v]){toast('라이브러리에서 지운 운동이에요.');return}S.open=v;vDetail()},x:()=>b.closest('dialog').close(),
  pick:()=>{if(!can())return;S.pk=b.dataset.k;S.pq='';S.pp='all';vPick()},pp:()=>{S.pp=v;vPick()},addx:()=>{addEx(v);vPick();vToday()},
+ cgap:()=>{if(CT.run)return;CT.gap=+v;CT.n=0;vCount()},cgo:()=>cGo(),
  dy1:()=>{if(!can())return;addEx(v);vToday()},dyall:()=>{if(!can())return;const h=new Set(items(d).map(q=>q.ex));let n=0;for(const e of daily)if(X[e.ex]&&!h.has(e.ex)){addEx(e.ex);n++}vToday();toast(`${n}개를 추가했어요. 하나씩 끝낼 때마다 '완료'를 눌러 주세요.`)},
  rt:()=>{S.rt={d,i:+v};vDay()},rt1:()=>{if(!can())return;const i=+b.dataset.k;S.rt={d,i};addRt(rtEx(i).find(e=>e.ex===v),i);vToday()},rtall:()=>{if(!can())return;const i=+b.dataset.k,h=new Set(items(d).map(q=>q.ex));let n=0;for(const e of rtEx(i))if(X[e.ex]&&!h.has(e.ex)){addRt(e,i,1);n++}S.rt=null;vToday();toast(`${n}개를 추가했어요. 한 만큼 적고 ✓를 눌러 주세요.`)},
  addq:()=>{if(!can())return;addEx(v);vToday()},
@@ -423,7 +453,7 @@ document.addEventListener('change',async e=>{const t=e.target,c=t.dataset.c;
  else if(c==='plan'){if(!can()){vToday();return}const old=plan;plan=plan.map((p,i)=>i===+t.dataset.v?t.value:p);board();vDay();try{await db.doc('settings/plan').set({days:plan})}catch(x){plan=old;vToday();toast(errMsg(x))}}
 });
 $('dD').addEventListener('close',()=>{if(!S.form)S.open=null;$('dD').innerHTML=''});$('dP').addEventListener('close',()=>{S.pk=null});$('dF').addEventListener('close',()=>{S.form=null;$('dF').innerHTML=''});
-addEventListener('hashchange',()=>{const t=location.hash.slice(1);if(['today','records','library'].includes(t)&&t!==S.tab){S.tab=t;render()}});
+addEventListener('hashchange',()=>{const t=location.hash.slice(1);if(['today','records','library','count'].includes(t)&&t!==S.tab){S.tab=t;render()}});
 
 const net=m=>{$('net').hidden=!m;$('net').textContent=m||''};
 async function boot(){net('기록을 불러오는 중이에요.');
@@ -442,7 +472,7 @@ async function boot(){net('기록을 불러오는 중이에요.');
  db.doc('settings/plan').onSnapshot(s=>{const p=s.data()?.days;if(Array.isArray(p)&&p.length===7&&p.every(q=>KIND[q])&&p.join()!==plan.join()){plan=[...p];render()}},()=>{});
  db.doc('settings/program').onSnapshot(s=>{const p=s.data()?.routines,q=Array.isArray(p)?p.filter(r=>r?.name&&Array.isArray(r.groups)&&r.groups.every(g=>Array.isArray(g?.items))):[];const y=Array.isArray(s.data()?.daily)?s.data().daily.filter(e=>e?.ex):[];if(JSON.stringify([q,y])!==JSON.stringify([prog,daily])){prog=structuredClone(q);daily=structuredClone(y);render()}},()=>{})}
 const canon=o=>o&&typeof o==='object'?Array.isArray(o)?o.map(canon):Object.fromEntries(Object.keys(o).sort().filter(k=>o[k]!=null).map(k=>[k,canon(o[k])])):o,same=(a,b)=>JSON.stringify(canon(a))===JSON.stringify(canon(b));
-const start=h=>{if(h?.S)Object.assign(S,h.S);const t=location.hash.slice(1);if(!h?.S&&['today','records','library'].includes(t))S.tab=t;$('lq').value=S.lq;$('rq').value=S.rq;render();if(S.form)vForm();boot()};
+const start=h=>{if(h?.S)Object.assign(S,h.S);const t=location.hash.slice(1);if(!h?.S&&['today','records','library','count'].includes(t))S.tab=t;$('lq').value=S.lq;$('rq').value=S.rq;render();if(S.form)vForm();boot()};
 const H=window.claude?.hot;H?.snapshot?.(()=>{flushAll();return{S:{...S,pk:null,open:null}}});
 H?.ready?H.ready(start):start(H?.data??{});
 }
