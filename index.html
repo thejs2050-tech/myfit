@@ -67,7 +67,7 @@ nav button[aria-current=page]{background:var(--btn);color:var(--btnt)}
 .day{padding-block:26px 48px}
 .sec{border-top:1px solid var(--line);padding-block:14px 26px;margin-top:22px}
 .its{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:22px 32px;margin-top:12px}
-.it{display:grid;grid-template-columns:72px minmax(0,1fr) 44px;gap:4px 12px;align-content:start}
+.it{display:grid;grid-template-columns:72px minmax(0,1fr) 44px;gap:4px 12px;align-content:start}.it.kk{grid-template-columns:56px minmax(0,1fr) auto 36px;align-items:center}.it.kk .th{width:56px;height:68px}.it.kk>.x{width:36px}.dn{white-space:nowrap;padding-inline:16px}.dn[aria-pressed=true]{background:var(--k);color:#fff}
 .th{width:72px;height:96px;padding:0;border:0;overflow:hidden;background:var(--soft);border-radius:12px;display:grid;place-items:center;font-size:13px;color:var(--mut)}
 .th img{width:100%;height:100%;object-fit:cover}
 .it>.x{padding:0;font-size:22px;background:none;color:var(--mut)}
@@ -120,7 +120,7 @@ td button{color:var(--c);min-height:32px;padding:0;border-radius:4px;background:
 <section id="records" class="in pg" hidden>
  <div class="row sp"><h2 id="moT"></h2><div class="row"><button data-a="mo" data-v="-1" aria-label="지난달">‹</button><button data-a="mo" data-v="1" aria-label="다음 달">›</button></div></div>
  <div class="tiles" id="tiles"></div>
- <div class="two"><div><h3>달력</h3><div class="cal" id="cal"></div></div><div><h3>부위별 완료 세트</h3><div id="bars" style="margin-top:12px"></div></div></div>
+ <div class="two"><div><h3>달력</h3><div class="cal" id="cal"></div></div><div><h3>부위별 완료 기록</h3><div id="bars" style="margin-top:12px"></div></div></div>
  <h3>전체 기록</h3>
  <div class="flt"><input id="rq" type="search" placeholder="운동 이름이나 메모로 찾기" aria-label="기록 찾기"><select id="rp" aria-label="부위"></select><button id="csv" data-a="csv" hidden>엑셀용으로 저장</button></div>
  <div id="tbl"></div>
@@ -203,10 +203,10 @@ const S={tab:'today',date:today(),mo:today().slice(0,7),lp:'all',lq:'',rq:'',rp:
 const days={},exists={},dirty={},busy={},timers={},X={};let prog=[],daily=[];let plan=['s','c','s','c','s','c','r'],ready=false,xready=false,db=null,assets=null,dl=null,dead='';
 const nid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const items=d=>Object.entries(days[d]?.items||{}).filter(([,v])=>v&&typeof v==='object').map(([id,v])=>({id,...v})).sort((a,b)=>(a.n||0)-(b.n||0));
-const doneSets=i=>(i.sets||[]).filter(s=>s&&s.d),isDone=i=>i.part==='cardio'?+i.min>0:doneSets(i).length>0;
+const doneSets=i=>(i.sets||[]).filter(s=>s&&s.d),chk=i=>kindOf(i.part)==='k',isDone=i=>i.part==='cardio'?+i.min>0:chk(i)?!!i.done||doneSets(i).length>0:doneSets(i).length>0;
 const kinds=d=>{const r={};for(const i of items(d))if(isDone(i))r[kindOf(i.part)]=1;return r};
 const one=(s,u)=>{const r=s.r||0;return u==='kg'?(s.w?s.w+'kg × ':'')+r+'회':u==='assist'?(s.w?'보조 '+s.w+'kg × ':'')+r+'회':u==='sec'?r+'초':r+'회'};
-const say=i=>{if(i.part==='cardio')return CF.filter(([f])=>+i[f]).map(([f,,t])=>t(i[f])).join(' · ');const g=[];for(const s of doneSets(i)){const t=one(s,i.unit),l=g.at(-1);l&&l[0]===t?l[1]++:g.push([t,1])}return g.map(([t,n])=>n>1?`${t} (${n}세트)`:t).join(', ')};
+const say=i=>{if(chk(i))return'했어요';if(i.part==='cardio')return CF.filter(([f])=>+i[f]).map(([f,,t])=>t(i[f])).join(' · ');const g=[];for(const s of doneSets(i)){const t=one(s,i.unit),l=g.at(-1);l&&l[0]===t?l[1]++:g.push([t,1])}return g.map(([t,n])=>n>1?`${t} (${n}세트)`:t).join(', ')};
 const dates=()=>Object.keys(days).filter(d=>items(d).length).sort().reverse();
 const last=(ex,before)=>{for(const d of dates())if(d<before){const i=items(d).find(i=>i.ex===ex&&isDone(i));if(i)return{d,i}}};
 const src=id=>window.MEDIA[id]||'',img=x=>x?.photos?.[0]?`<img loading="lazy" alt="" src="${E(src(x.photos.at(-1).id))}">`:`<span>${E(PARTS[x?.part]||'')}</span>`;
@@ -229,7 +229,8 @@ const dayOf=d=>days[d]??={date:d,items:{}};
 const putItem=(d,id,v)=>{const o=dayOf(d);o.items={...o.items,[id]:v};touch(d,id)};
 
 function addEx(xid,d=S.date,from){const x=X[xid];if(!x)return;const l0=from||last(xid,d)?.i,l=l0&&(l0.unit||x.unit)===x.unit?l0:null,n=Math.max(0,...items(d).map(i=>i.n||0))+1,b={ex:xid,name:x.name,part:x.part,unit:x.unit,n};
- if(x.part==='cardio')Object.assign(b,{min:'',km:'',kmh:l?.kmh??'',inc:l?.inc??'',kcal:''});
+ if(kindOf(x.part)==='k')b.done=0;
+ else if(x.part==='cardio')Object.assign(b,{min:'',km:'',kmh:l?.kmh??'',inc:l?.inc??'',kcal:''});
  else{const ps=l?doneSets(l):[];b.sets=ps.length?ps.map(s=>({w:s.w??'',r:s.r??'',d:0})):Array.from({length:x.unit==='sec'?2:3},()=>({w:'',r:x.unit==='sec'?30:'',d:0}))}
  putItem(d,nid(),b)}
 
@@ -267,7 +268,9 @@ function vDay(){const d=S.date,p=plan[dow(d)],ord=p==='c'?['c','k','s']:p==='r'&
   return`<section class="sec"><div class="row sp"><h3>${KIND[k]}</h3><div class="row">${pv?`<button data-a="copy" data-k="${k}" data-v="${pv}">${D8(pv).getMonth()+1}/${D8(pv).getDate()} 운동 가져오기</button>`:''}<button class="${k===p||L.length===0&&k==='k'&&!pr?'go':''}" data-a="pick" data-k="${k}">${KIND[k]} 추가</button></div></div>${pr?k==='s'?vRt():vDaily():''}${L.length?`<div class="its">${L.map(i=>vItem(i,k)).join('')}</div>`:pr?'':quick(k)}</section>`}).join('')+
  `<section class="sec"><h3>하루 메모</h3><div class="row feel" style="margin-block:10px">${['가뿐함','보통','피곤함'].map((t,i)=>`<button data-a="feel" data-v="${i+1}" aria-pressed="${o.feel===i+1}">${t}</button>`).join('')}</div><textarea id="memo" data-i="memo" aria-label="하루 메모" placeholder="몸 상태, 선생님께 물어볼 것 등을 적어 두세요">${E(o.memo)}</textarea></section>`}
 const quick=k=>{const d={},L=xs().filter(x=>kindOf(x.part)===k);for(const x of L)d[x.id]=last(x.id,'9999')?.d||'';L.sort((a,b)=>d[b.id].localeCompare(d[a.id])||!!b.videos?.length-!!a.videos?.length);return L.length?`<p class="mut">사진을 누르면 바로 추가돼요.</p><div class="qp">${L.slice(0,12).map(x=>`<button data-a="addq" data-v="${E(x.id)}"><span class="ph">${img(x)}</span>${E(x.name)}</button>`).join('')}</div>`:`<p class="mut" style="margin-top:6px">아직 적은 운동이 없어요.</p>`};
-function vItem(i,k){const x=X[i.ex],l=last(i.ex,S.date),lt=l?`지난번 ${D8(l.d).getMonth()+1}/${D8(l.d).getDate()}: ${say(l.i)}`:'첫 기록이에요';
+function vItem(i,k){const x=X[i.ex];if(k==='k'){const l=last(i.ex,S.date),on=isDone(i);
+  return`<article class="it kk" data-it="${E(i.id)}"><button class="th" data-a="open" data-v="${E(i.ex)}" aria-label="${E(i.name)} 운동법 보기">${img(x||i)}</button><div><strong>${E(i.name)}</strong><span class="mut">${E(PARTS[i.part])}</span><p class="mut">${l?`지난번 ${D8(l.d).getMonth()+1}/${D8(l.d).getDate()}에 했어요`:'첫 기록이에요'}</p></div><button class="dn" data-a="dn" aria-pressed="${on}" aria-label="${E(i.name)} 했어요">${on?'✓ 했어요':'했어요'}</button><button class="x" data-a="rm" aria-label="${E(i.name)} 빼기">×</button></article>`}
+ const l=last(i.ex,S.date),lt=l?`지난번 ${D8(l.d).getMonth()+1}/${D8(l.d).getDate()}: ${say(l.i)}`:'첫 기록이에요';
  const inp=(f,j,v,u,ph)=>`<div class="u"><input id="i${E(i.id)}-${j}${f}" inputmode="decimal" autocomplete="off" data-i="set" data-f="${f}" data-j="${j}" value="${E(v)}" placeholder="${ph}" aria-label="${j+1}세트 ${ph}"><span>${u}</span></div>`;
  const w=i.unit==='kg'||i.unit==='assist';
  return`<article class="it" data-it="${E(i.id)}" style="--ck:var(--${k})"><button class="th" data-a="open" data-v="${E(i.ex)}" aria-label="${E(i.name)} 운동법 보기">${img(x||i)}</button><div><strong>${E(i.name)}</strong><span class="mut">${E(PARTS[i.part])}</span><p class="mut">${E(lt)}</p></div><button class="x" data-a="rm" aria-label="${E(i.name)} 빼기">×</button>`+
@@ -276,12 +279,12 @@ function vItem(i,k){const x=X[i.ex],l=last(i.ex,S.date),lt=l?`지난번 ${D8(l.d
 
 /* 기록 */
 function vRec(){const[y,m]=S.mo.split('-').map(Number),n=new Date(y,m,0).getDate(),ds=[...Array(n)].map((_,i)=>`${S.mo}-${pad(i+1)}`),c={s:0,c:0,k:0},ps={};let min=0,cal=0;
- for(const d of ds){const k=kinds(d);for(const q in k)c[q]++;for(const i of items(d))if(isDone(i)){if(i.part==='cardio'){min+=+i.min||0;cal+=+i.kcal||0}else ps[i.part]=(ps[i.part]||0)+doneSets(i).length}}
+ for(const d of ds){const k=kinds(d);for(const q in k)c[q]++;for(const i of items(d))if(isDone(i)){if(i.part==='cardio'){min+=+i.min||0;cal+=+i.kcal||0}else ps[i.part]=(ps[i.part]||0)+(chk(i)?1:doneSets(i).length)}}
  $('moT').textContent=`${y}년 ${m}월`;
  $('tiles').innerHTML=[['s',c.s+'일','근력 운동'],['c',c.c+'일','유산소 운동'],['c',Math.round(min)+'분','유산소 시간'+(cal?` · ${Math.round(cal).toLocaleString()}kcal`:'')],['k',c.k+'일','스트레칭·코어']].map(([k,v,t])=>`<div><span class="num">${v}<i class="${k}-"></i></span>${t}</div>`).join('');
  $('cal').innerHTML=[...W].map(w=>`<span class="mut">${w}</span>`).join('')+'<span></span>'.repeat(dow(ds[0]))+ds.map(d=>{const k=kinds(d);return`<button data-a="goto" data-v="${d}" class="${d===today()?'t':''}" aria-label="${kor(d)} ${Object.keys(k).map(q=>KIND[q]).join(', ')||'기록 없음'}">${+d.slice(8)}<span class="dots">${['s','c','k'].filter(q=>k[q]).map(q=>`<i class="${q}-"></i>`).join('')}</span></button>`}).join('');
  const L=Object.keys(PARTS).filter(p=>p!=='cardio'),mx=Math.max(1,...Object.values(ps));
- $('bars').innerHTML=L.map(p=>`<div class="bar" title="${PARTS[p]} ${ps[p]||0}세트"><span>${PARTS[p]}</span><i class="${kindOf(p)}-" style="width:${(ps[p]||0)/mx*100}%${ps[p]?'':';background:var(--line)'}"></i><span>${ps[p]||0}세트</span></div>`).join('');
+ $('bars').innerHTML=L.map(p=>`<div class="bar" title="${PARTS[p]} ${ps[p]||0}${kindOf(p)==='k'?'번':'세트'}"><span>${PARTS[p]}</span><i class="${kindOf(p)}-" style="width:${(ps[p]||0)/mx*100}%${ps[p]?'':';background:var(--line)'}"></i><span>${ps[p]||0}${kindOf(p)==='k'?'번':'세트'}</span></div>`).join('');
  $('rp').innerHTML=`<option value="all">모든 부위</option>`+Object.entries(PARTS).map(([k,v])=>`<option value="${k}"${S.rp===k?' selected':''}>${v}</option>`).join('');
  vTbl()}
 const rows=()=>{const q=S.rq.trim().toLowerCase();return dates().flatMap(d=>items(d).filter(i=>isDone(i)&&(S.rp==='all'||i.part===S.rp)&&(!q||(i.name+' '+(days[d].memo||'')).toLowerCase().includes(q))).map(i=>({d,i})))};
@@ -386,12 +389,13 @@ document.addEventListener('click',e=>{if(e.target.tagName==='DIALOG'){e.target.c
  mo:()=>{const[y,m]=S.mo.split('-').map(Number);S.mo=iso(new Date(y,m-1+ +v,1)).slice(0,7);vRec()},more:()=>{cap+=200;vTbl()},lp:()=>{S.lp=v;vLib()},
  open:()=>{if(!X[v]){toast('라이브러리에서 지운 운동이에요.');return}S.open=v;vDetail()},x:()=>b.closest('dialog').close(),
  pick:()=>{if(!can())return;S.pk=b.dataset.k;S.pq='';S.pp='all';vPick()},pp:()=>{S.pp=v;vPick()},addx:()=>{addEx(v);vPick();vToday()},
- dy1:()=>{if(!can())return;addEx(v);vToday()},dyall:()=>{if(!can())return;const h=new Set(items(d).map(q=>q.ex));let n=0;for(const e of daily)if(X[e.ex]&&!h.has(e.ex)){addEx(e.ex);n++}vToday();toast(`${n}개를 추가했어요. 한 만큼 적고 ✓를 눌러 주세요.`)},
+ dy1:()=>{if(!can())return;addEx(v);vToday()},dyall:()=>{if(!can())return;const h=new Set(items(d).map(q=>q.ex));let n=0;for(const e of daily)if(X[e.ex]&&!h.has(e.ex)){addEx(e.ex);n++}vToday();toast(`${n}개를 추가했어요. 하나씩 끝낼 때마다 '했어요'를 눌러 주세요.`)},
  rt:()=>{S.rt={d,i:+v};vDay()},rt1:()=>{if(!can())return;const i=+b.dataset.k;S.rt={d,i};addRt(rtEx(i).find(e=>e.ex===v),i);vToday()},rtall:()=>{if(!can())return;const i=+b.dataset.k,h=new Set(items(d).map(q=>q.ex));let n=0;for(const e of rtEx(i))if(X[e.ex]&&!h.has(e.ex)){addRt(e,i,1);n++}S.rt=null;vToday();toast(`${n}개를 추가했어요. 한 만큼 적고 ✓를 눌러 주세요.`)},
  addq:()=>{if(!can())return;addEx(v);vToday()},
  addd:()=>{if(!can())return;addEx(S.open);$('dD').close();tab('today');toast('기록에 추가했어요.')},
  copy:()=>{if(!can())return;for(const i of items(v))if(kindOf(i.part)===b.dataset.k&&isDone(i)&&X[i.ex])addEx(i.ex,d,i);vToday()},
  rm:()=>{putItem(d,iid,null);vToday();toast(`${it.name}을(를) 뺐어요.`,'되돌리기',()=>{putItem(d,iid,it);render()})},
+ dn:()=>{const on=!isDone(it);set({done:on?1:0,sets:(it.sets||[]).map(q=>({...q,d:on?q.d:0}))})},
  ck:()=>{const j=+b.dataset.j,s=it.sets.map((q,n)=>n===j?{...q,d:q.d?0:1}:q);if(s[j].d&&!+s[j].r){toast(it.unit==='sec'?'시간을 먼저 적어 주세요.':'횟수를 먼저 적어 주세요.');$(`i${iid}-${j}r`)?.focus();return}set({sets:s})},
  ds:()=>set({sets:it.sets.filter((_,n)=>n!==+b.dataset.j)}),as:()=>{const l=it.sets?.at(-1)||{w:'',r:''};set({sets:[...(it.sets||[]),{w:l.w,r:l.r,d:0}]})},
  feel:()=>{if(!can())return;const o=dayOf(d);o.feel=o.feel===+v?null:+v;touch(d,'feel');vDay()},
